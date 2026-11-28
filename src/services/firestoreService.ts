@@ -370,3 +370,97 @@ export async function deletePendingInvite(inviteId: string): Promise<void> {
     handleFirestoreError(error, OperationType.DELETE, `pending_users/${inviteId}`);
   }
 }
+
+export interface SaveReflectionPayload {
+  id?: string;
+  weekRange: string;
+  highlights: string;
+  challenges: string;
+  solutions: string;
+  profile: UserProfile;
+}
+
+export async function saveWeeklyReflection(payload: SaveReflectionPayload): Promise<string> {
+  const isUpdate = Boolean(payload.id);
+  const reflectionId = payload.id || generateId('ref');
+  const refPath = `reflections/${reflectionId}`;
+
+  const reflectionData: Record<string, unknown> = {
+    userId: payload.profile.uid,
+    userName: payload.profile.name.slice(0, 100),
+    userJabatan: (payload.profile.jabatan || 'Guru / Karyawan').slice(0, 80),
+    weekRange: payload.weekRange.trim().slice(0, 100),
+    highlights: payload.highlights.trim().slice(0, 2000),
+    challenges: payload.challenges.trim().slice(0, 2000),
+    solutions: payload.solutions.trim().slice(0, 2000),
+    status: 'menunggu',
+    reviewNote: '',
+    reviewerId: '',
+    reviewerName: '',
+    isPrinted: false,
+    printedById: '',
+    printedByName: '',
+    updatedAt: serverTimestamp(),
+  };
+
+  if (!isUpdate) {
+    reflectionData.createdAt = serverTimestamp();
+  }
+
+  try {
+    if (isUpdate) {
+      await updateDoc(doc(db, refPath), reflectionData);
+    } else {
+      await setDoc(doc(db, refPath), reflectionData);
+    }
+    return reflectionId;
+  } catch (error) {
+    handleFirestoreError(error, isUpdate ? OperationType.UPDATE : OperationType.WRITE, refPath);
+  }
+}
+
+export async function reviewWeeklyReflection(
+  reflectionId: string,
+  status: 'diterima' | 'revisi' | 'ditolak',
+  reviewNote: string,
+  reviewer: UserProfile,
+): Promise<void> {
+  const path = `reflections/${reflectionId}`;
+  try {
+    await updateDoc(doc(db, path), {
+      status,
+      reviewNote: reviewNote.trim().slice(0, 1000),
+      reviewerId: reviewer.uid,
+      reviewerName: reviewer.name.slice(0, 100),
+      reviewedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function markReflectionPrinted(reflectionId: string, printer: UserProfile): Promise<void> {
+  const path = `reflections/${reflectionId}`;
+  try {
+    await updateDoc(doc(db, path), {
+      isPrinted: true,
+      printedById: printer.uid,
+      printedByName: printer.name.slice(0, 100),
+      printedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteWeeklyReflection(reflectionId: string): Promise<void> {
+  const path = `reflections/${reflectionId}`;
+  try {
+    await deleteDoc(doc(db, path));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+

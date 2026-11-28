@@ -404,5 +404,119 @@ service cloud.firestore {
 
       allow delete: if isValidId(notifId) && isAdmin();
     }
+
+    // --- Collection: reflections ---
+    function isValidWeeklyReflection(data) {
+      return data.keys().hasAll([
+          'userId', 'userName', 'userJabatan', 'weekRange',
+          'highlights', 'challenges', 'solutions',
+          'status', 'reviewNote', 'reviewerId', 'reviewerName',
+          'isPrinted', 'printedById', 'printedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'userName', 'userJabatan', 'weekRange',
+          'highlights', 'challenges', 'solutions',
+          'status', 'reviewNote', 'reviewerId', 'reviewerName',
+          'isPrinted', 'printedById', 'printedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.userJabatan is string && data.userJabatan.size() <= 80
+        && data.weekRange is string && data.weekRange.size() >= 3 && data.weekRange.size() <= 100
+        && data.highlights is string && data.highlights.size() >= 5 && data.highlights.size() <= 2000
+        && data.challenges is string && data.challenges.size() <= 2000
+        && data.solutions is string && data.solutions.size() <= 2000
+        && data.status in ['menunggu', 'revisi', 'diterima', 'ditolak']
+        && data.reviewNote is string && data.reviewNote.size() <= 1000
+        && data.reviewerId is string && data.reviewerId.size() <= 128
+        && data.reviewerName is string && data.reviewerName.size() <= 100
+        && data.isPrinted is bool
+        && data.printedById is string && data.printedById.size() <= 128
+        && data.printedByName is string && data.printedByName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /reflections/{reflectionId} {
+      allow get: if isValidId(reflectionId) && isActiveUser() && (
+        existing().userId == request.auth.uid ||
+        isKepalaSekolah() ||
+        isAdmin() ||
+        (isTU() && existing().status == 'diterima')
+      );
+
+      allow list: if isVerified() && (
+        resource.data.uploaderId == request.auth.uid ||
+        resource.data.userId == request.auth.uid ||
+        isBootstrappedAdmin() ||
+        (isTU() && resource.data.status == 'diterima') ||
+        isKepalaSekolah() ||
+        isAdmin()
+      );
+
+      allow create: if isValidId(reflectionId)
+        && isActiveUser()
+        && isValidWeeklyReflection(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'menunggu'
+        && incoming().reviewNote == ''
+        && incoming().reviewerId == ''
+        && incoming().reviewerName == ''
+        && incoming().isPrinted == false
+        && incoming().printedById == ''
+        && incoming().printedByName == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(reflectionId)
+        && isActiveUser()
+        && isValidWeeklyReflection(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          // Action 1: Guru/Karyawan mengubah refleksi saat status 'menunggu' atau 'revisi'
+          (
+            existing().userId == request.auth.uid
+            && existing().status in ['menunggu', 'revisi']
+            && incoming().status == 'menunggu'
+            && incoming().isPrinted == false
+            && incoming().printedById == ''
+            && incoming().printedByName == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'weekRange', 'highlights', 'challenges', 'solutions', 'status', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Kepala Sekolah memeriksa refleksi
+          (
+            isKepalaSekolah()
+            && existing().status in ['menunggu', 'revisi']
+            && incoming().status in ['diterima', 'revisi', 'ditolak']
+            && incoming().reviewerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reviewNote', 'reviewerId', 'reviewerName', 'updatedAt'
+            ])
+          ) ||
+          // Action 3: TU mencetak refleksi
+          (
+            isTU()
+            && existing().status == 'diterima'
+            && incoming().status == 'diterima'
+            && incoming().isPrinted == true
+            && incoming().printedById == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'isPrinted', 'printedById', 'printedByName', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(reflectionId) && isActiveUser() && (
+        isAdmin() ||
+        (existing().userId == request.auth.uid && existing().status in ['menunggu', 'ditolak'])
+      );
+    }
   }
 }

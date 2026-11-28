@@ -19,6 +19,7 @@ import { DocumentInspectModal } from './components/DocumentInspectModal';
 import { DocumentTable } from './components/DocumentTable';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NotificationDrawer } from './components/NotificationDrawer';
+import { ReflectionsView } from './components/ReflectionsView';
 import { UploadDocumentModal } from './components/UploadDocumentModal';
 import { UserManagementView } from './components/UserManagementView';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -30,11 +31,12 @@ import {
   type UserRole,
 } from './types';
 
-type ActiveTab = 'overview' | 'my_docs' | 'review_queue' | 'tu_print' | 'users';
+type ActiveTab = 'overview' | 'my_docs' | 'reflections' | 'review_queue' | 'tu_print' | 'users';
 
 const TAB_LABELS: Record<ActiveTab, string> = {
   overview: 'Ringkasan Sistem',
   my_docs: 'Dokumen Saya',
+  reflections: 'Refleksi Mingguan',
   review_queue: 'Verifikasi Kepala Sekolah',
   tu_print: 'Dashboard Cetak TU',
   users: 'Manajemen Pengguna',
@@ -263,6 +265,7 @@ function DashboardShell() {
   if (profile.role === 'guru' || profile.role === 'super_admin') {
     navItems.push({ id: 'my_docs', label: 'Dokumen Saya', icon: FileText });
   }
+  navItems.push({ id: 'reflections', label: 'Refleksi Mingguan', icon: RotateCcw });
   if (profile.role === 'kepala_sekolah' || profile.role === 'super_admin') {
     navItems.push({ id: 'review_queue', label: 'Verifikasi Kepala Sekolah', icon: ClipboardCheck });
   }
@@ -427,6 +430,11 @@ function DashboardShell() {
           {activeTab === 'users' && profile.role === 'super_admin' ? (
             <UserManagementView
               currentProfile={profile}
+              onFeedback={(msg) => setActionToast(msg)}
+            />
+          ) : activeTab === 'reflections' ? (
+            <ReflectionsView
+              profile={profile}
               onFeedback={(msg) => setActionToast(msg)}
             />
           ) : (

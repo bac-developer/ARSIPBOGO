@@ -127,4 +127,35 @@ export interface AdminNotification {
   createdAt: Timestamp | null;
 }
 
+export type ReflectionStatus = 'menunggu' | 'revisi' | 'diterima' | 'ditolak';
+
+export interface WeeklyReflection {
+  id: string;
+  userId: string;
+  userName: string;
+  userJabatan: string;
+  weekRange: string;
+  highlights: string;
+  challenges: string;
+  solutions: string;
+  status: ReflectionStatus;
+  reviewNote: string;
+  reviewerId: string;
+  reviewerName: string;
+  reviewedAt?: Timestamp | null;
+  isPrinted: boolean;
+  printedById: string;
+  printedByName: string;
+  printedAt?: Timestamp | null;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export const REFLECTION_STATUS_LABELS: Record<ReflectionStatus, string> = {
+  menunggu: 'Menunggu Pemeriksaan',
+  revisi: 'Perlu Revisi',
+  diterima: 'Diterima',
+  ditolak: 'Ditolak',
+};
+
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'bogotaacademiccenter@gmail.com';

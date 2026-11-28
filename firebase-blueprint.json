@@ -378,6 +378,115 @@
         "isRead",
         "createdAt"
       ]
+    },
+    "WeeklyReflection": {
+      "title": "WeeklyReflection",
+      "description": "Refleksi mingguan guru dan karyawan beserta respon verifikasi Kepala Sekolah dan cetak TU.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pengunggah refleksi.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "description": "Nama pengunggah.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "userJabatan": {
+          "type": "string",
+          "description": "Jabatan pengunggah.",
+          "maxLength": 80
+        },
+        "weekRange": {
+          "type": "string",
+          "description": "Periode minggu refleksi.",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "highlights": {
+          "type": "string",
+          "description": "Pencapaian dan kegiatan minggu ini.",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "challenges": {
+          "type": "string",
+          "description": "Kendala yang dihadapi.",
+          "maxLength": 2000
+        },
+        "solutions": {
+          "type": "string",
+          "description": "Rencana tindak lanjut atau solusi.",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "description": "Status verifikasi oleh Kepala Sekolah.",
+          "enum": ["menunggu", "revisi", "diterima", "ditolak"]
+        },
+        "reviewNote": {
+          "type": "string",
+          "description": "Catatan respon dari Kepala Sekolah.",
+          "maxLength": 1000
+        },
+        "reviewerId": {
+          "type": "string",
+          "description": "UID Kepala Sekolah pemeriksa.",
+          "maxLength": 128
+        },
+        "reviewerName": {
+          "type": "string",
+          "description": "Nama Kepala Sekolah pemeriksa.",
+          "maxLength": 100
+        },
+        "isPrinted": {
+          "type": "boolean",
+          "description": "Status apakah sudah dicetak oleh TU."
+        },
+        "printedById": {
+          "type": "string",
+          "description": "UID staf TU yang mencetak.",
+          "maxLength": 128
+        },
+        "printedByName": {
+          "type": "string",
+          "description": "Nama staf TU yang mencetak.",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan refleksi."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir."
+        }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "userJabatan",
+        "weekRange",
+        "highlights",
+        "challenges",
+        "solutions",
+        "status",
+        "reviewNote",
+        "reviewerId",
+        "reviewerName",
+        "isPrinted",
+        "printedById",
+        "printedByName",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -410,6 +519,12 @@
         "$ref": "#/entities/AdminNotification"
       },
       "description": "Notifikasi real-time dokumen masuk untuk Super Admin."
+    },
+    "/reflections/{reflectionId}": {
+      "schema": {
+        "$ref": "#/entities/WeeklyReflection"
+      },
+      "description": "Refleksi mingguan guru dan karyawan beserta respon Kepala Sekolah dan cetak TU."
     }
   }
 }

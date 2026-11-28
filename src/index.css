@@ -27,10 +27,13 @@
     visibility: hidden;
   }
   #printable-document-area,
-  #printable-document-area * {
+  #printable-document-area *,
+  #printable-reflection-area,
+  #printable-reflection-area * {
     visibility: visible;
   }
-  #printable-document-area {
+  #printable-document-area,
+  #printable-reflection-area {
     position: absolute;
     left: 0;
     top: 0;
