@@ -417,8 +417,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'userId', 'userName', 'userJabatan', 'weekRange',
           'highlights', 'challenges', 'solutions',
-          'status', 'reviewNote', 'reviewerId', 'reviewerName',
-          'isPrinted', 'printedById', 'printedByName',
+          'status', 'reviewNote', 'reviewerId', 'reviewerName', 'reviewedAt',
+          'isPrinted', 'printedById', 'printedByName', 'printedAt',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.userId)
@@ -432,9 +432,11 @@ service cloud.firestore {
         && data.reviewNote is string && data.reviewNote.size() <= 1000
         && data.reviewerId is string && data.reviewerId.size() <= 128
         && data.reviewerName is string && data.reviewerName.size() <= 100
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp)
         && data.isPrinted is bool
         && data.printedById is string && data.printedById.size() <= 128
         && data.printedByName is string && data.printedByName.size() <= 100
+        && (!('printedAt' in data) || data.printedAt is timestamp)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -495,9 +497,12 @@ service cloud.firestore {
             isKepalaSekolah()
             && existing().status in ['menunggu', 'revisi']
             && incoming().status in ['diterima', 'revisi', 'ditolak']
+            && (incoming().status == 'diterima' || incoming().reviewNote.size() >= 3)
             && incoming().reviewerId == request.auth.uid
+            && 'reviewedAt' in incoming()
+            && incoming().reviewedAt == request.time
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'reviewNote', 'reviewerId', 'reviewerName', 'updatedAt'
+              'status', 'reviewNote', 'reviewerId', 'reviewerName', 'reviewedAt', 'updatedAt'
             ])
           ) ||
           // Action 3: TU mencetak refleksi
@@ -507,8 +512,10 @@ service cloud.firestore {
             && incoming().status == 'diterima'
             && incoming().isPrinted == true
             && incoming().printedById == request.auth.uid
+            && 'printedAt' in incoming()
+            && incoming().printedAt == request.time
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'isPrinted', 'printedById', 'printedByName', 'updatedAt'
+              'isPrinted', 'printedById', 'printedByName', 'printedAt', 'updatedAt'
             ])
           )
         );
