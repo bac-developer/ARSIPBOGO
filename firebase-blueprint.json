@@ -1,0 +1,415 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna terdaftar (Guru/Karyawan, Kepala Sekolah, TU/Administrasi, Super Admin) pada sistem dokumen SD Bopkri Gondolayu.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID autentikasi Firebase pengguna.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama lengkap beserta gelar pengguna.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat email aktif pengguna.",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "description": "Peran akses pengguna dalam sistem.",
+          "enum": ["guru", "kepala_sekolah", "tu", "super_admin"]
+        },
+        "nip": {
+          "type": "string",
+          "description": "Nomor Induk Pegawai atau NIY sekolah.",
+          "maxLength": 40
+        },
+        "jabatan": {
+          "type": "string",
+          "description": "Jabatan atau unit tugas di SD Bopkri Gondolayu.",
+          "maxLength": 80
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Status keaktifan akun pengguna."
+        },
+        "inviteId": {
+          "type": "string",
+          "description": "ID undangan opsional yang digunakan saat klaim akun pertama kali.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan akun (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir profil (server timestamp)."
+        }
+      },
+      "required": ["uid", "name", "email", "role", "nip", "jabatan", "isActive", "createdAt", "updatedAt"]
+    },
+    "PendingUserInvite": {
+      "title": "PendingUserInvite",
+      "description": "Pradaftar atau undangan akun oleh Super Admin untuk menetapkan peran sebelum pengguna login pertama kali.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email pengguna yang diundang.",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama lengkap pengguna.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "description": "Peran yang ditetapkan untuk pengguna.",
+          "enum": ["guru", "kepala_sekolah", "tu", "super_admin"]
+        },
+        "nip": {
+          "type": "string",
+          "description": "NIP atau NIY pengguna.",
+          "maxLength": 40
+        },
+        "jabatan": {
+          "type": "string",
+          "description": "Jabatan pengguna di sekolah.",
+          "maxLength": 80
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID Super Admin pembuat undangan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan undangan (server timestamp)."
+        }
+      },
+      "required": ["email", "name", "role", "nip", "jabatan", "createdBy", "createdAt"]
+    },
+    "SchoolDocument": {
+      "title": "SchoolDocument",
+      "description": "Metadata dokumen digital guru/karyawan beserta status pemeriksaan Kepala Sekolah dan status cetak TU.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Judul dokumen digital.",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "description": "Kategori dokumen sekolah.",
+          "enum": [
+            "TOR (Term of Reference)",
+            "LPJ",
+            "Soal",
+            "RKT/ RKS",
+            "Modul Ajar / RPP",
+            "Silabus / ATP",
+            "Soal & Evaluasi",
+            "Laporan Kegiatan",
+            "Administrasi Kelas",
+            "Surat & SK",
+            "Lainnya"
+          ]
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Tahun ajaran dan semester terkait.",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "description": {
+          "type": "string",
+          "description": "Keterangan tambahan dari pengirim dokumen.",
+          "maxLength": 600
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Nama berkas asli.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fileType": {
+          "type": "string",
+          "description": "Ekstensi berkas yang diizinkan.",
+          "enum": ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"]
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type berkas.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "fileSize": {
+          "type": "integer",
+          "description": "Ukuran berkas dalam byte (maksimum 5 MB)."
+        },
+        "chunkCount": {
+          "type": "integer",
+          "description": "Jumlah potongan data biner pada subkoleksi chunks."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Nomor versi dokumen (bertambah saat revisi dikirim ulang)."
+        },
+        "uploaderId": {
+          "type": "string",
+          "description": "UID pengunggah dokumen.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uploaderName": {
+          "type": "string",
+          "description": "Nama lengkap pengunggah.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "uploaderJabatan": {
+          "type": "string",
+          "description": "Jabatan pengunggah.",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "description": "Status pemeriksaan dokumen oleh Kepala Sekolah.",
+          "enum": ["menunggu", "revisi", "disetujui", "ditolak"]
+        },
+        "reviewNote": {
+          "type": "string",
+          "description": "Catatan pemeriksaan dari Kepala Sekolah.",
+          "maxLength": 800
+        },
+        "reviewerId": {
+          "type": "string",
+          "description": "UID pemeriksa (Kepala Sekolah / Super Admin).",
+          "maxLength": 128
+        },
+        "reviewerName": {
+          "type": "string",
+          "description": "Nama pemeriksa.",
+          "maxLength": 100
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pemeriksaan terakhir."
+        },
+        "isPrinted": {
+          "type": "boolean",
+          "description": "Status apakah dokumen sudah dicetak oleh TU/Administrasi."
+        },
+        "printedById": {
+          "type": "string",
+          "description": "UID staf TU yang mencetak.",
+          "maxLength": 128
+        },
+        "printedByName": {
+          "type": "string",
+          "description": "Nama staf TU yang mencetak.",
+          "maxLength": 100
+        },
+        "printedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencetakan oleh TU."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu unggah awal (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dokumen (server timestamp)."
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "academicYear",
+        "description",
+        "fileName",
+        "fileType",
+        "mimeType",
+        "fileSize",
+        "chunkCount",
+        "version",
+        "uploaderId",
+        "uploaderName",
+        "uploaderJabatan",
+        "status",
+        "reviewNote",
+        "reviewerId",
+        "reviewerName",
+        "isPrinted",
+        "printedById",
+        "printedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentChunk": {
+      "title": "DocumentChunk",
+      "description": "Potongan payload base64 dari berkas dokumen agar tersimpan aman di Cloud Firestore.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "description": "Indeks urutan potongan berkas (mulai dari 0)."
+        },
+        "data": {
+          "type": "string",
+          "description": "String base64 potongan berkas (maks 700.000 karakter per dokumen).",
+          "minLength": 1,
+          "maxLength": 700000
+        },
+        "uploaderId": {
+          "type": "string",
+          "description": "UID pengunggah dokumen induk.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["index", "data", "uploaderId"]
+    },
+    "AdminNotification": {
+      "title": "AdminNotification",
+      "description": "Notifikasi real-time untuk Super Admin setiap ada dokumen masuk atau revisi dikirim ulang.",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "description": "ID dokumen terkait.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "documentTitle": {
+          "type": "string",
+          "description": "Judul dokumen terkait.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "documentCategory": {
+          "type": "string",
+          "description": "Kategori dokumen.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "fileType": {
+          "type": "string",
+          "description": "Ekstensi berkas dokumen.",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "senderId": {
+          "type": "string",
+          "description": "UID guru/karyawan pengirim dokumen.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Nama pengirim dokumen.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Jenis peristiwa dokumen masuk.",
+          "enum": ["dokumen_baru", "revisi_dikirim"]
+        },
+        "message": {
+          "type": "string",
+          "description": "Ringkasan isi notifikasi.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Status apakah notifikasi sudah dibaca."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu notifikasi dibuat (server timestamp)."
+        }
+      },
+      "required": [
+        "documentId",
+        "documentTitle",
+        "documentCategory",
+        "fileType",
+        "senderId",
+        "senderName",
+        "eventType",
+        "message",
+        "isRead",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Profil pengguna dan peran RBAC; PII terisolasi hanya untuk pemilik akun dan Super Admin."
+    },
+    "/pending_users/{inviteId}": {
+      "schema": {
+        "$ref": "#/entities/PendingUserInvite"
+      },
+      "description": "Undangan pradaftar akun oleh Super Admin sebelum pengguna melakukan login pertama."
+    },
+    "/documents/{docId}": {
+      "schema": {
+        "$ref": "#/entities/SchoolDocument"
+      },
+      "description": "Dokumen digital guru/karyawan beserta status verifikasi Kepala Sekolah dan cetak TU."
+    },
+    "/documents/{docId}/chunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/DocumentChunk"
+      },
+      "description": "Potongan biner berkas dokumen (Word, PDF, Excel, JPG, JPEG, PNG) yang terikat ke dokumen induk."
+    },
+    "/notifications/{notifId}": {
+      "schema": {
+        "$ref": "#/entities/AdminNotification"
+      },
+      "description": "Notifikasi real-time dokumen masuk untuk Super Admin."
+    }
+  }
+}

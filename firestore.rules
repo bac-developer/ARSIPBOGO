@@ -1,0 +1,408 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'bogotaacademiccenter@gmail.com';
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isVerified() && userDocExists() && currentUserData().isActive == true;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedAdmin() || (isActiveUser() && currentUserData().role == 'super_admin');
+    }
+
+    function isAdmin() {
+      return isSuperAdmin();
+    }
+
+    function isKepalaSekolah() {
+      return isActiveUser() && currentUserData().role == 'kepala_sekolah';
+    }
+
+    function isTU() {
+      return isActiveUser() && currentUserData().role == 'tu';
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'nip', 'jabatan', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'role', 'nip', 'jabatan', 'isActive', 'inviteId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.role in ['guru', 'kepala_sekolah', 'tu', 'super_admin']
+        && data.nip is string && data.nip.size() <= 40
+        && data.jabatan is string && data.jabatan.size() <= 80
+        && data.isActive is bool
+        && (!('inviteId' in data) || isValidId(data.inviteId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPendingInvite(data) {
+      return data.keys().hasAll(['email', 'name', 'role', 'nip', 'jabatan', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'nip', 'jabatan', 'createdBy', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.role in ['guru', 'kepala_sekolah', 'tu', 'super_admin']
+        && data.nip is string && data.nip.size() <= 40
+        && data.jabatan is string && data.jabatan.size() <= 80
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSchoolDocument(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'academicYear', 'description',
+          'fileName', 'fileType', 'mimeType', 'fileSize', 'chunkCount', 'version',
+          'uploaderId', 'uploaderName', 'uploaderJabatan',
+          'status', 'reviewNote', 'reviewerId', 'reviewerName',
+          'isPrinted', 'printedById', 'printedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'academicYear', 'description',
+          'fileName', 'fileType', 'mimeType', 'fileSize', 'chunkCount', 'version',
+          'uploaderId', 'uploaderName', 'uploaderJabatan',
+          'status', 'reviewNote', 'reviewerId', 'reviewerName', 'reviewedAt',
+          'isPrinted', 'printedById', 'printedByName', 'printedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 150
+        && data.category in [
+          'TOR (Term of Reference)', 'LPJ', 'Soal', 'RKT/ RKS',
+          'Modul Ajar / RPP', 'Silabus / ATP', 'Soal & Evaluasi',
+          'Laporan Kegiatan', 'Administrasi Kelas', 'Surat & SK', 'Lainnya'
+        ]
+        && data.academicYear is string && data.academicYear.size() >= 4 && data.academicYear.size() <= 30
+        && data.description is string && data.description.size() <= 600
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.fileType in ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png']
+        && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 120
+        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 5242880
+        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 10
+        && data.version is int && data.version >= 1 && data.version <= 100
+        && isValidId(data.uploaderId)
+        && data.uploaderName is string && data.uploaderName.size() >= 1 && data.uploaderName.size() <= 100
+        && data.uploaderJabatan is string && data.uploaderJabatan.size() <= 80
+        && data.status in ['menunggu', 'revisi', 'disetujui', 'ditolak']
+        && data.reviewNote is string && data.reviewNote.size() <= 800
+        && data.reviewerId is string && data.reviewerId.size() <= 128
+        && data.reviewerName is string && data.reviewerName.size() <= 100
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp)
+        && data.isPrinted is bool
+        && data.printedById is string && data.printedById.size() <= 128
+        && data.printedByName is string && data.printedByName.size() <= 100
+        && (!('printedAt' in data) || data.printedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentChunk(data) {
+      return data.keys().hasAll(['index', 'data', 'uploaderId'])
+        && data.keys().hasOnly(['index', 'data', 'uploaderId'])
+        && data.index is int && data.index >= 0 && data.index <= 9
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 700000
+        && isValidId(data.uploaderId);
+    }
+
+    function isValidAdminNotification(data) {
+      return data.keys().hasAll([
+          'documentId', 'documentTitle', 'documentCategory', 'fileType',
+          'senderId', 'senderName', 'eventType', 'message', 'isRead', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'documentId', 'documentTitle', 'documentCategory', 'fileType',
+          'senderId', 'senderName', 'eventType', 'message', 'isRead', 'createdAt'
+        ])
+        && isValidId(data.documentId)
+        && data.documentTitle is string && data.documentTitle.size() >= 1 && data.documentTitle.size() <= 150
+        && data.documentCategory is string && data.documentCategory.size() >= 1 && data.documentCategory.size() <= 80
+        && data.fileType is string && data.fileType.size() >= 2 && data.fileType.size() <= 16
+        && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100
+        && data.eventType in ['dokumen_baru', 'revisi_dikirim']
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: users ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().uid == userId
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().email == request.auth.token.email
+            && incoming().isActive == true
+            && (
+              incoming().role == 'guru' ||
+              (isBootstrappedAdmin() && incoming().role == 'super_admin') ||
+              (
+                'inviteId' in incoming()
+                && exists(/databases/$(database)/documents/pending_users/$(incoming().inviteId))
+                && get(/databases/$(database)/documents/pending_users/$(incoming().inviteId)).data.email == request.auth.token.email
+                && get(/databases/$(database)/documents/pending_users/$(incoming().inviteId)).data.role == incoming().role
+              )
+            )
+          )
+        );
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().isActive == existing().isActive
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nip', 'jabatan', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // --- Collection: pending_users ---
+    match /pending_users/{inviteId} {
+      allow get: if isValidId(inviteId) && (
+        isAdmin() ||
+        (isVerified() && existing().email == request.auth.token.email)
+      );
+      allow list: if isAdmin() || (isVerified() && resource.data.email == request.auth.token.email);
+
+      allow create: if isValidId(inviteId)
+        && isAdmin()
+        && isValidPendingInvite(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(inviteId)
+        && isAdmin()
+        && isValidPendingInvite(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(inviteId) && (
+        isAdmin() ||
+        (isVerified() && existing().email == request.auth.token.email)
+      );
+    }
+
+    // --- Collection: documents ---
+    match /documents/{docId} {
+      allow get: if isValidId(docId) && isActiveUser() && (
+        existing().uploaderId == request.auth.uid ||
+        isKepalaSekolah() ||
+        isAdmin() ||
+        (isTU() && existing().status == 'disetujui')
+      );
+
+      allow list: if isVerified() && (
+        resource.data.uploaderId == request.auth.uid ||
+        isBootstrappedAdmin() ||
+        (isTU() && resource.data.status == 'disetujui') ||
+        isKepalaSekolah() ||
+        isAdmin()
+      );
+
+      allow create: if isValidId(docId)
+        && isActiveUser()
+        && isValidSchoolDocument(incoming())
+        && incoming().uploaderId == request.auth.uid
+        && incoming().status == 'menunggu'
+        && incoming().version == 1
+        && incoming().reviewNote == ''
+        && incoming().reviewerId == ''
+        && incoming().reviewerName == ''
+        && !('reviewedAt' in incoming())
+        && incoming().isPrinted == false
+        && incoming().printedById == ''
+        && incoming().printedByName == ''
+        && !('printedAt' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(docId)
+        && isActiveUser()
+        && isValidSchoolDocument(incoming())
+        && incoming().uploaderId == existing().uploaderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          // Action 1: Guru mengunggah ulang revisi ketika status sebelumnya 'revisi'
+          (
+            existing().uploaderId == request.auth.uid
+            && existing().status == 'revisi'
+            && incoming().status == 'menunggu'
+            && incoming().version == existing().version + 1
+            && incoming().isPrinted == false
+            && incoming().printedById == ''
+            && incoming().printedByName == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'academicYear', 'description',
+              'fileName', 'fileType', 'mimeType', 'fileSize', 'chunkCount',
+              'version', 'status', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Kepala Sekolah memeriksa dokumen ('menunggu' -> 'disetujui'/'revisi'/'ditolak')
+          (
+            isKepalaSekolah()
+            && existing().status in ['menunggu', 'revisi']
+            && incoming().status in ['disetujui', 'revisi', 'ditolak']
+            && (incoming().status == 'disetujui' || incoming().reviewNote.size() >= 3)
+            && incoming().reviewerId == request.auth.uid
+            && 'reviewedAt' in incoming()
+            && incoming().reviewedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reviewNote', 'reviewerId', 'reviewerName', 'reviewedAt', 'updatedAt'
+            ])
+          ) ||
+          // Action 3: TU menandai dokumen yang sudah disetujui sebagai tercetak
+          (
+            isTU()
+            && existing().status == 'disetujui'
+            && incoming().status == 'disetujui'
+            && incoming().isPrinted == true
+            && incoming().printedById == request.auth.uid
+            && 'printedAt' in incoming()
+            && incoming().printedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'isPrinted', 'printedById', 'printedByName', 'printedAt', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(docId) && isActiveUser() && (
+        isAdmin() ||
+        (existing().uploaderId == request.auth.uid && existing().status in ['menunggu', 'ditolak'])
+      );
+
+      // --- Subcollection: chunks (Master Gate) ---
+      match /chunks/{chunkId} {
+        function parentDoc() {
+          return get(/databases/$(database)/documents/documents/$(docId));
+        }
+
+        function parentDocAfter() {
+          return getAfter(/databases/$(database)/documents/documents/$(docId));
+        }
+
+        allow get: if isValidId(docId) && isValidId(chunkId) && isActiveUser() && (
+          parentDoc().data.uploaderId == request.auth.uid ||
+          isKepalaSekolah() ||
+          isAdmin() ||
+          (isTU() && parentDoc().data.status == 'disetujui')
+        );
+
+        allow list: if isActiveUser() && (
+          resource.data.uploaderId == request.auth.uid ||
+          isKepalaSekolah() ||
+          isAdmin() ||
+          (isTU() && parentDoc().data.status == 'disetujui')
+        );
+
+        allow create, update: if isValidId(docId)
+          && isValidId(chunkId)
+          && isActiveUser()
+          && isValidDocumentChunk(incoming())
+          && (
+            isAdmin() ||
+            (
+              incoming().uploaderId == request.auth.uid
+              && existsAfter(/databases/$(database)/documents/documents/$(docId))
+              && parentDocAfter().data.uploaderId == request.auth.uid
+            )
+          );
+
+        allow delete: if isValidId(docId) && isValidId(chunkId) && isActiveUser() && (
+          isAdmin() ||
+          (
+            exists(/databases/$(database)/documents/documents/$(docId))
+            && parentDoc().data.uploaderId == request.auth.uid
+          )
+        );
+      }
+    }
+
+    // --- Collection: notifications ---
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && (isAdmin() || isKepalaSekolah());
+      allow list: if isAdmin() || isKepalaSekolah();
+
+      allow create: if isValidId(notifId)
+        && isActiveUser()
+        && isValidAdminNotification(incoming())
+        && incoming().senderId == request.auth.uid
+        && incoming().isRead == false
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/documents/$(incoming().documentId));
+
+      allow update: if isValidId(notifId)
+        && (isAdmin() || isKepalaSekolah())
+        && isValidAdminNotification(incoming())
+        && incoming().documentId == existing().documentId
+        && incoming().senderId == existing().senderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+  }
+}

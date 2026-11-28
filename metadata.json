@@ -1,0 +1,6 @@
+{
+  "name": "Arsip Digital SD Bopkri Gondolayu",
+  "description": "Sistem pengumpulan, pemeriksaan Kepala Sekolah, dan pencetakan dokumen digital guru dan karyawan SD Bopkri Gondolayu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
