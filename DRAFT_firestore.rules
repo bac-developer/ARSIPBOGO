@@ -180,20 +180,20 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().uid == userId
         && (
-          (isAdmin() && incoming().createdAt == request.time) ||
+          isAdmin() ||
           (
             isOwner(userId)
             && incoming().email == request.auth.token.email
-            && incoming().isActive == true
             && (
-              incoming().role == 'guru' ||
-              (isBootstrappedAdmin() && incoming().role == 'super_admin') ||
+              (isBootstrappedAdmin() && incoming().role == 'super_admin' && incoming().isActive == true) ||
               (
                 'inviteId' in incoming()
                 && exists(/databases/$(database)/documents/pending_users/$(incoming().inviteId))
                 && get(/databases/$(database)/documents/pending_users/$(incoming().inviteId)).data.email == request.auth.token.email
                 && get(/databases/$(database)/documents/pending_users/$(incoming().inviteId)).data.role == incoming().role
-              )
+                && incoming().isActive == true
+              ) ||
+              (incoming().isActive == false && incoming().role == 'guru')
             )
           )
         );

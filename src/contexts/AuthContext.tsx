@@ -97,10 +97,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let role: UserRole = 'guru';
+    let isActive = false;
     if (userEmail === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
       role = 'super_admin';
+      isActive = true;
     } else if (inviteData?.role) {
       role = inviteData.role;
+      isActive = true;
     }
 
     const displayName = (
@@ -121,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         inviteData?.jabatan ||
         (role === 'super_admin' ? 'Administrator Sistem' : 'Guru / Karyawan')
       ).slice(0, 80),
-      isActive: true,
+      isActive,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
