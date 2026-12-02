@@ -417,6 +417,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'userId', 'userName', 'userJabatan', 'weekRange',
           'highlights', 'challenges', 'solutions',
+          'kasih', 'integritas', 'pelayananTulus',
           'status', 'reviewNote', 'reviewerId', 'reviewerName', 'reviewedAt',
           'isPrinted', 'printedById', 'printedByName', 'printedAt',
           'createdAt', 'updatedAt'
@@ -428,6 +429,9 @@ service cloud.firestore {
         && data.highlights is string && data.highlights.size() >= 5 && data.highlights.size() <= 2000
         && data.challenges is string && data.challenges.size() <= 2000
         && data.solutions is string && data.solutions.size() <= 2000
+        && (!('kasih' in data) || (data.kasih is string && data.kasih.size() <= 2000))
+        && (!('integritas' in data) || (data.integritas is string && data.integritas.size() <= 2000))
+        && (!('pelayananTulus' in data) || (data.pelayananTulus is string && data.pelayananTulus.size() <= 2000))
         && data.status in ['menunggu', 'revisi', 'diterima', 'ditolak']
         && data.reviewNote is string && data.reviewNote.size() <= 1000
         && data.reviewerId is string && data.reviewerId.size() <= 128
@@ -489,7 +493,9 @@ service cloud.firestore {
             && incoming().printedById == ''
             && incoming().printedByName == ''
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'weekRange', 'highlights', 'challenges', 'solutions', 'status', 'updatedAt'
+              'weekRange', 'highlights', 'challenges', 'solutions',
+              'kasih', 'integritas', 'pelayananTulus',
+              'status', 'updatedAt'
             ])
           ) ||
           // Action 2: Kepala Sekolah memeriksa refleksi

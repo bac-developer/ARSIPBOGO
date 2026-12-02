@@ -138,6 +138,9 @@ export interface WeeklyReflection {
   highlights: string;
   challenges: string;
   solutions: string;
+  kasih?: string;
+  integritas?: string;
+  pelayananTulus?: string;
   status: ReflectionStatus;
   reviewNote: string;
   reviewerId: string;

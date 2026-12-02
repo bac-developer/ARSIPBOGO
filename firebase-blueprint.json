@@ -424,6 +424,21 @@
           "description": "Rencana tindak lanjut atau solusi.",
           "maxLength": 2000
         },
+        "kasih": {
+          "type": "string",
+          "description": "Penerapan nilai Kasih dalam kegiatan mingguan.",
+          "maxLength": 2000
+        },
+        "integritas": {
+          "type": "string",
+          "description": "Penerapan nilai Integritas dalam kegiatan mingguan.",
+          "maxLength": 2000
+        },
+        "pelayananTulus": {
+          "type": "string",
+          "description": "Penerapan nilai Pelayanan yang Tulus dalam kegiatan mingguan.",
+          "maxLength": 2000
+        },
         "status": {
           "type": "string",
           "description": "Status verifikasi oleh Kepala Sekolah.",

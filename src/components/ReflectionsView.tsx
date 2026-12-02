@@ -113,6 +113,9 @@ export function ReflectionsView({ profile, onFeedback }: ReflectionsViewProps) {
           item.highlights,
           item.challenges,
           item.solutions,
+          item.kasih || '',
+          item.integritas || '',
+          item.pelayananTulus || '',
         ]
           .join(' ')
           .toLowerCase();
@@ -478,6 +481,39 @@ export function ReflectionsView({ profile, onFeedback }: ReflectionsViewProps) {
                       </h4>
                       <p className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 whitespace-pre-wrap leading-relaxed">
                         {inspectingRef.solutions}
+                      </p>
+                    </div>
+                  )}
+
+                  {inspectingRef.kasih && (
+                    <div className="space-y-1.5">
+                      <h4 className="font-semibold text-xs text-slate-500 uppercase tracking-wider">
+                        4. Penerapan Nilai Kasih
+                      </h4>
+                      <p className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 whitespace-pre-wrap leading-relaxed">
+                        {inspectingRef.kasih}
+                      </p>
+                    </div>
+                  )}
+
+                  {inspectingRef.integritas && (
+                    <div className="space-y-1.5">
+                      <h4 className="font-semibold text-xs text-slate-500 uppercase tracking-wider">
+                        5. Penerapan Nilai Integritas
+                      </h4>
+                      <p className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 whitespace-pre-wrap leading-relaxed">
+                        {inspectingRef.integritas}
+                      </p>
+                    </div>
+                  )}
+
+                  {inspectingRef.pelayananTulus && (
+                    <div className="space-y-1.5">
+                      <h4 className="font-semibold text-xs text-slate-500 uppercase tracking-wider">
+                        6. Penerapan Nilai Pelayanan yang Tulus
+                      </h4>
+                      <p className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 whitespace-pre-wrap leading-relaxed">
+                        {inspectingRef.pelayananTulus}
                       </p>
                     </div>
                   )}

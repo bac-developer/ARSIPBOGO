@@ -24,6 +24,9 @@ export function ReflectionModal({
   const [highlights, setHighlights] = useState(editingReflection?.highlights || '');
   const [challenges, setChallenges] = useState(editingReflection?.challenges || '');
   const [solutions, setSolutions] = useState(editingReflection?.solutions || '');
+  const [kasih, setKasih] = useState(editingReflection?.kasih || '');
+  const [integritas, setIntegritas] = useState(editingReflection?.integritas || '');
+  const [pelayananTulus, setPelayananTulus] = useState(editingReflection?.pelayananTulus || '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +51,9 @@ export function ReflectionModal({
         highlights,
         challenges,
         solutions,
+        kasih,
+        integritas,
+        pelayananTulus,
         profile,
       });
       onSuccess(
@@ -170,6 +176,54 @@ export function ReflectionModal({
               value={solutions}
               onChange={(e) => setSolutions(e.target.value)}
               placeholder="Langkah perbaikan atau strategi minggu depan..."
+              className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-slate-700" htmlFor="ref-kasih">
+              4. Penerapan Nilai Kasih
+            </label>
+            <textarea
+              id="ref-kasih"
+              rows={2}
+              maxLength={2000}
+              disabled={submitting}
+              value={kasih}
+              onChange={(e) => setKasih(e.target.value)}
+              placeholder="Tuliskan wujud penerapan nilai Kasih terhadap peserta didik, rekan kerja, maupun orang tua..."
+              className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-slate-700" htmlFor="ref-integritas">
+              5. Penerapan Nilai Integritas
+            </label>
+            <textarea
+              id="ref-integritas"
+              rows={2}
+              maxLength={2000}
+              disabled={submitting}
+              value={integritas}
+              onChange={(e) => setIntegritas(e.target.value)}
+              placeholder="Tuliskan wujud kejujuran, kedisiplinan, dan tanggung jawab dalam melaksanakan tugas..."
+              className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-slate-700" htmlFor="ref-pelayanan-tulus">
+              6. Penerapan Nilai Pelayanan yang Tulus
+            </label>
+            <textarea
+              id="ref-pelayanan-tulus"
+              rows={2}
+              maxLength={2000}
+              disabled={submitting}
+              value={pelayananTulus}
+              onChange={(e) => setPelayananTulus(e.target.value)}
+              placeholder="Tuliskan praktik pelayanan yang tulus, ramah, dan sepenuh hati di lingkungan sekolah..."
               className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
             />
           </div>

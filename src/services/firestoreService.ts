@@ -377,6 +377,9 @@ export interface SaveReflectionPayload {
   highlights: string;
   challenges: string;
   solutions: string;
+  kasih: string;
+  integritas: string;
+  pelayananTulus: string;
   profile: UserProfile;
 }
 
@@ -393,6 +396,9 @@ export async function saveWeeklyReflection(payload: SaveReflectionPayload): Prom
     highlights: payload.highlights.trim().slice(0, 2000),
     challenges: payload.challenges.trim().slice(0, 2000),
     solutions: payload.solutions.trim().slice(0, 2000),
+    kasih: payload.kasih.trim().slice(0, 2000),
+    integritas: payload.integritas.trim().slice(0, 2000),
+    pelayananTulus: payload.pelayananTulus.trim().slice(0, 2000),
     status: 'menunggu',
     reviewNote: '',
     reviewerId: '',
