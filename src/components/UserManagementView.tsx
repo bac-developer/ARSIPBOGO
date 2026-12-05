@@ -2,21 +2,26 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Edit3,
   Loader2,
   Search,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { OperationType, db, handleFirestoreError } from '../firebase';
 import {
+  approveUserAccess,
   createPendingGoogleInvite,
   createUserAccountAsAdmin,
   deletePendingInvite,
   deleteUserProfileAsAdmin,
+  rejectUserAccess,
   updateUserProfileAsAdmin,
 } from '../services/firestoreService';
 import {
@@ -32,12 +37,24 @@ interface UserManagementViewProps {
   onFeedback: (msg: string) => void;
 }
 
+function isUserPendingApproval(u: UserProfile): boolean {
+  if (u.isActive) return false;
+  if (u.approvalStatus === 'pending') return true;
+  if (u.approvalStatus === 'rejected') return false;
+  if (!u.approvalStatus && u.createdAt && u.updatedAt) {
+    return Math.abs(u.updatedAt.toMillis() - u.createdAt.toMillis()) < 5000;
+  }
+  return false;
+}
+
 export function UserManagementView({ currentProfile, onFeedback }: UserManagementViewProps) {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [invites, setInvites] = useState<PendingUserInvite[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'pending' | UserRole>('all');
+  const [pendingRoles, setPendingRoles] = useState<Record<string, UserRole>>({});
+  const [approvalBusyUid, setApprovalBusyUid] = useState<string | null>(null);
 
   // Add user modal state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -103,10 +120,19 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
     };
   }, []);
 
+  const pendingUsers = useMemo(
+    () => users.filter((u) => isUserPendingApproval(u)),
+    [users],
+  );
+
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return users.filter((u) => {
-      if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      if (roleFilter === 'pending') {
+        if (!isUserPendingApproval(u)) return false;
+      } else if (roleFilter !== 'all' && u.role !== roleFilter) {
+        return false;
+      }
       if (q) {
         const hay = [u.name, u.email, u.nip, u.jabatan, ROLE_LABELS[u.role]].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
@@ -218,6 +244,29 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
     }
   };
 
+  const handleApproveUser = async (u: UserProfile) => {
+    const selectedRole = pendingRoles[u.uid] || u.role || 'guru';
+    setApprovalBusyUid(u.uid);
+    try {
+      await approveUserAccess(u.uid, selectedRole);
+      onFeedback(
+        `Akses ${u.name} disetujui sebagai ${ROLE_LABELS[selectedRole]}. Pengguna kini dapat mengakses fitur portal.`,
+      );
+    } finally {
+      setApprovalBusyUid(null);
+    }
+  };
+
+  const handleRejectUser = async (u: UserProfile) => {
+    setApprovalBusyUid(u.uid);
+    try {
+      await rejectUserAccess(u.uid);
+      onFeedback(`Permintaan akses untuk ${u.name} telah ditolak.`);
+    } finally {
+      setApprovalBusyUid(null);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleteBusy(true);
@@ -259,6 +308,99 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
         </button>
       </div>
 
+      {/* Pending User Approvals Queue */}
+      {pendingUsers.length > 0 && (
+        <div className="bg-amber-50/70 border border-amber-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-amber-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Permintaan Persetujuan Akun Baru ({pendingUsers.length})
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Pilih peran dan setujui akun agar pengguna dapat mengakses seluruh fitur portal.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="divide-y divide-amber-200/70 bg-white">
+            {pendingUsers.map((u) => {
+              const selectedRole = pendingRoles[u.uid] || u.role || 'guru';
+              const busy = approvalBusyUid === u.uid;
+              return (
+                <div
+                  key={u.uid}
+                  className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 truncate">{u.name}</p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                      <span>{u.email}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{u.jabatan || 'Guru / Karyawan'}</span>
+                      {u.nip && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">NIP: {u.nip}</span>
+                        </>
+                      )}
+                      <span aria-hidden="true">·</span>
+                      <span>Daftar {formatDateShort(u.createdAt)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <select
+                      aria-label={`Pilih peran untuk ${u.name}`}
+                      disabled={busy}
+                      value={selectedRole}
+                      onChange={(e) =>
+                        setPendingRoles((prev) => ({
+                          ...prev,
+                          [u.uid]: e.target.value as UserRole,
+                        }))
+                      }
+                      className="px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
+                    >
+                      <option value="guru">Guru / Karyawan</option>
+                      <option value="kepala_sekolah">Kepala Sekolah</option>
+                      <option value="tu">TU / Administrasi</option>
+                      <option value="super_admin">Super Admin</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleApproveUser(u)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-60"
+                    >
+                      {busy ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <UserCheck className="w-3.5 h-3.5" />
+                      )}
+                      Setujui Akses
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleRejectUser(u)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-60"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      Tolak
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Main Users Table Card */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -266,6 +408,13 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
             {(
               [
                 { id: 'all', label: 'Semua' },
+                {
+                  id: 'pending',
+                  label:
+                    pendingUsers.length > 0
+                      ? `Menunggu Persetujuan (${pendingUsers.length})`
+                      : 'Menunggu Persetujuan',
+                },
                 { id: 'guru', label: 'Guru / Karyawan' },
                 { id: 'kepala_sekolah', label: 'Kepala Sekolah' },
                 { id: 'tu', label: 'TU / Administrasi' },
@@ -349,6 +498,16 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
                           <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Aktif
+                          </span>
+                        ) : isUserPendingApproval(u) ? (
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700">
+                            <Clock className="w-3.5 h-3.5" />
+                            Menunggu Persetujuan
+                          </span>
+                        ) : u.approvalStatus === 'rejected' ? (
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-red-700">
+                            <XCircle className="w-3.5 h-3.5" />
+                            Ditolak
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 font-semibold text-red-700">

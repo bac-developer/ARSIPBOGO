@@ -27,7 +27,12 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { OperationType, auth, db, googleProvider, handleFirestoreError } from '../firebase';
-import { BOOTSTRAPPED_ADMIN_EMAIL, type UserProfile, type UserRole } from '../types';
+import {
+  BOOTSTRAPPED_ADMIN_EMAIL,
+  type ApprovalStatus,
+  type UserProfile,
+  type UserRole,
+} from '../types';
 
 interface RegisterPayload {
   name: string;
@@ -98,16 +103,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let role: UserRole = 'guru';
     let isActive = false;
+    let approvalStatus: ApprovalStatus = 'pending';
     if (userEmail === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
       role = 'super_admin';
       isActive = true;
+      approvalStatus = 'approved';
     } else if (inviteData?.role) {
       role = inviteData.role;
       isActive = true;
+      approvalStatus = 'approved';
+    }
+
+    let regMeta: { name?: string; nip?: string; jabatan?: string } | null = null;
+    try {
+      const regKey = `pending_reg_${user.uid}`;
+      const raw = localStorage.getItem(regKey);
+      if (raw) {
+        regMeta = JSON.parse(raw) as { name?: string; nip?: string; jabatan?: string };
+        localStorage.removeItem(regKey);
+      }
+    } catch {
+      // Ignore storage errors
     }
 
     const displayName = (
       inviteData?.name ||
+      regMeta?.name ||
       user.displayName ||
       userEmail.split('@')[0] ||
       'Pengguna Sekolah'
@@ -119,12 +140,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       name: displayName.length >= 2 ? displayName : `${displayName} SD`,
       email: userEmail.slice(0, 150),
       role,
-      nip: (inviteData?.nip || '').slice(0, 40),
+      nip: (inviteData?.nip || regMeta?.nip || '').slice(0, 40),
       jabatan: (
         inviteData?.jabatan ||
+        regMeta?.jabatan ||
         (role === 'super_admin' ? 'Administrator Sistem' : 'Guru / Karyawan')
       ).slice(0, 80),
       isActive,
+      approvalStatus,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -186,9 +209,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             try {
               await ensureUserProfile(user);
             } catch (err) {
+              console.error('Gagal membuat profil pengguna:', err);
               setIsProfileMissing(true);
               setLoading(false);
-              throw err;
             }
           } else {
             // Document was deleted by Super Admin

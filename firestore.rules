@@ -67,7 +67,7 @@ service cloud.firestore {
     // --- Validation Blueprints ---
     function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'name', 'email', 'role', 'nip', 'jabatan', 'isActive', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'name', 'email', 'role', 'nip', 'jabatan', 'isActive', 'inviteId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'role', 'nip', 'jabatan', 'isActive', 'approvalStatus', 'inviteId', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
         && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
@@ -75,6 +75,7 @@ service cloud.firestore {
         && data.nip is string && data.nip.size() <= 40
         && data.jabatan is string && data.jabatan.size() <= 80
         && data.isActive is bool
+        && (!('approvalStatus' in data) || data.approvalStatus in ['pending', 'approved', 'rejected'])
         && (!('inviteId' in data) || isValidId(data.inviteId))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -185,15 +186,20 @@ service cloud.firestore {
             isOwner(userId)
             && incoming().email == request.auth.token.email
             && (
-              (isBootstrappedAdmin() && incoming().role == 'super_admin' && incoming().isActive == true) ||
+              (isBootstrappedAdmin() && incoming().role == 'super_admin' && incoming().isActive == true && (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'approved')) ||
               (
                 'inviteId' in incoming()
                 && exists(/databases/$(database)/documents/pending_users/$(incoming().inviteId))
                 && get(/databases/$(database)/documents/pending_users/$(incoming().inviteId)).data.email == request.auth.token.email
                 && get(/databases/$(database)/documents/pending_users/$(incoming().inviteId)).data.role == incoming().role
                 && incoming().isActive == true
+                && (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'approved')
               ) ||
-              (incoming().isActive == false && incoming().role == 'guru')
+              (
+                incoming().isActive == false
+                && incoming().role == 'guru'
+                && (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'pending')
+              )
             )
           )
         );
@@ -253,7 +259,7 @@ service cloud.firestore {
         (isTU() && existing().status == 'disetujui')
       );
 
-      allow list: if isVerified() && (
+      allow list: if (isActiveUser() || isBootstrappedAdmin()) && (
         resource.data.uploaderId == request.auth.uid ||
         isBootstrappedAdmin() ||
         (isTU() && resource.data.status == 'disetujui') ||
@@ -453,8 +459,7 @@ service cloud.firestore {
         (isTU() && existing().status == 'diterima')
       );
 
-      allow list: if isVerified() && (
-        resource.data.uploaderId == request.auth.uid ||
+      allow list: if (isActiveUser() || isBootstrappedAdmin()) && (
         resource.data.userId == request.auth.uid ||
         isBootstrappedAdmin() ||
         (isTU() && resource.data.status == 'diterima') ||

@@ -13,6 +13,7 @@ import {
 import { OperationType, createAuthUserAsAdmin, db, handleFirestoreError } from '../firebase';
 import type {
   AllowedFileType,
+  ApprovalStatus,
   DocumentCategory,
   DocumentStatus,
   UserProfile,
@@ -297,6 +298,7 @@ export async function createUserAccountAsAdmin(params: {
       nip: params.nip.trim().slice(0, 40),
       jabatan: params.jabatan.trim().slice(0, 80),
       isActive: true,
+      approvalStatus: 'approved',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -339,15 +341,47 @@ export async function updateUserProfileAsAdmin(
     nip: string;
     jabatan: string;
     isActive: boolean;
+    approvalStatus?: ApprovalStatus;
   },
 ): Promise<void> {
   try {
-    await updateDoc(doc(db, 'users', uid), {
+    const payload: Record<string, unknown> = {
       name: updates.name.trim().slice(0, 100),
       role: updates.role,
       nip: updates.nip.trim().slice(0, 40),
       jabatan: updates.jabatan.trim().slice(0, 80),
       isActive: updates.isActive,
+      updatedAt: serverTimestamp(),
+    };
+    if (updates.isActive) {
+      payload.approvalStatus = 'approved';
+    } else if (updates.approvalStatus) {
+      payload.approvalStatus = updates.approvalStatus;
+    }
+    await updateDoc(doc(db, 'users', uid), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+  }
+}
+
+export async function approveUserAccess(uid: string, role: UserRole): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      role,
+      isActive: true,
+      approvalStatus: 'approved',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+  }
+}
+
+export async function rejectUserAccess(uid: string): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      isActive: false,
+      approvalStatus: 'rejected',
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

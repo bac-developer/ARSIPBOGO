@@ -61,6 +61,8 @@ export const STATUS_LABELS: Record<DocumentStatus, string> = {
   ditolak: 'Ditolak',
 };
 
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
 export interface UserProfile {
   uid: string;
   name: string;
@@ -69,6 +71,7 @@ export interface UserProfile {
   nip: string;
   jabatan: string;
   isActive: boolean;
+  approvalStatus?: ApprovalStatus;
   inviteId?: string;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;

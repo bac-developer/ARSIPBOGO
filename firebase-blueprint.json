@@ -44,6 +44,11 @@
           "type": "boolean",
           "description": "Status keaktifan akun pengguna."
         },
+        "approvalStatus": {
+          "type": "string",
+          "description": "Status persetujuan Super Admin untuk pendaftaran atau login pertama.",
+          "enum": ["pending", "approved", "rejected"]
+        },
         "inviteId": {
           "type": "string",
           "description": "ID undangan opsional yang digunakan saat klaim akun pertama kali.",

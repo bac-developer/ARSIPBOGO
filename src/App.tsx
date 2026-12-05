@@ -28,6 +28,7 @@ import {
   ROLE_LABELS,
   type AdminNotification,
   type SchoolDocument,
+  type UserProfile,
   type UserRole,
 } from './types';
 
@@ -82,6 +83,7 @@ function DashboardShell() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [revisingDoc, setRevisingDoc] = useState<SchoolDocument | null>(null);
   const [inspectingDoc, setInspectingDoc] = useState<SchoolDocument | null>(null);
+  const [pendingUsersCount, setPendingUsersCount] = useState(0);
 
   const initialTabSetForUidRef = useRef<string | null>(null);
   const initialNotifsLoadedRef = useRef(false);
@@ -183,6 +185,36 @@ function DashboardShell() {
       },
       (error) => {
         handleFirestoreError(error, OperationType.LIST, 'notifications');
+      },
+    );
+
+    return () => unsub();
+  }, [firebaseUser, profile]);
+
+  // Real-time pending user approval count for Super Admin
+  useEffect(() => {
+    if (!firebaseUser || !profile || !profile.isActive || profile.role !== 'super_admin') {
+      setPendingUsersCount(0);
+      return;
+    }
+
+    const pendingQuery = query(collection(db, 'users'), where('isActive', '==', false));
+    const unsub = onSnapshot(
+      pendingQuery,
+      (snap) => {
+        const count = snap.docs.filter((d) => {
+          const data = d.data() as UserProfile;
+          if (data.approvalStatus === 'pending') return true;
+          if (data.approvalStatus === 'rejected') return false;
+          if (!data.approvalStatus && data.createdAt && data.updatedAt) {
+            return Math.abs(data.updatedAt.toMillis() - data.createdAt.toMillis()) < 5000;
+          }
+          return false;
+        }).length;
+        setPendingUsersCount(count);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'users');
       },
     );
 
@@ -318,7 +350,12 @@ function DashboardShell() {
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span className="truncate flex-1 text-left">{item.label}</span>
+              {item.id === 'users' && pendingUsersCount > 0 && (
+                <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 tabular-nums shrink-0">
+                  {pendingUsersCount}
+                </span>
+              )}
             </button>
           );
         })}
@@ -455,6 +492,27 @@ function DashboardShell() {
                     'Pantauan seluruh alur pengumpulan, pemeriksaan, dan pencetakan dokumen SD Bopkri Gondolayu.'}
                 </p>
               </div>
+
+              {profile.role === 'super_admin' && pendingUsersCount > 0 && activeTab === 'overview' && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-amber-950">
+                      Ada {pendingUsersCount} pengguna baru menunggu persetujuan Super Admin
+                    </p>
+                    <p className="text-xs text-amber-800">
+                      Setujui pendaftaran atau login Google pertama kali agar pengguna dapat mengakses fitur portal.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('users')}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#1E3A5F] text-white text-xs font-semibold rounded-lg hover:bg-[#162C49] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    Tinjau & Setujui Pengguna
+                  </button>
+                </div>
+              )}
 
               {/* Role-Aware KPI Strip */}
               {activeTab === 'tu_print' ? (

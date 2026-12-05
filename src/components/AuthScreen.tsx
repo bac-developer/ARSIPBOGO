@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
   Loader2,
@@ -42,28 +43,93 @@ export function AuthScreen() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
 
-  // Blocked / inactive / deleted account view
+  // Blocked / pending approval / rejected / deactivated account view
   if (firebaseUser && profile && !profile.isActive) {
+    const isRejected = profile.approvalStatus === 'rejected';
+    const isLegacyPending =
+      !profile.approvalStatus &&
+      Boolean(
+        profile.createdAt &&
+          profile.updatedAt &&
+          Math.abs(profile.updatedAt.toMillis() - profile.createdAt.toMillis()) < 5000,
+      );
+    const isPendingApproval = profile.approvalStatus === 'pending' || isLegacyPending;
+
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 space-y-5">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6" />
+          <div
+            className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+              isRejected
+                ? 'bg-red-50 text-red-600'
+                : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            {isPendingApproval ? (
+              <Clock className="w-6 h-6" />
+            ) : (
+              <ShieldAlert className="w-6 h-6" />
+            )}
           </div>
+
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-slate-900">Akun Dinonaktifkan</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              {isPendingApproval
+                ? 'Menunggu Persetujuan Super Admin'
+                : isRejected
+                  ? 'Pendaftaran Belum Disetujui'
+                  : 'Akun Dinonaktifkan'}
+            </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Akun Anda ({profile.email}) saat ini berstatus nonaktif. Silakan hubungi Super Admin
-              atau Kepala Sekolah SD Bopkri Gondolayu untuk mengaktifkan kembali akses Anda.
+              {isPendingApproval ? (
+                <>
+                  Akun Anda (<span className="font-semibold text-slate-900">{profile.email}</span>)
+                  telah berhasil terdaftar dan sedang menunggu persetujuan dari Super Admin SD Bopkri
+                  Gondolayu. Seluruh fitur portal akan otomatis terbuka setelah Super Admin menyetujui
+                  dan menetapkan peran akses Anda.
+                </>
+              ) : isRejected ? (
+                <>
+                  Permintaan akses untuk akun{' '}
+                  <span className="font-semibold text-slate-900">{profile.email}</span> belum dapat
+                  disetujui oleh Super Admin. Silakan hubungi administrator sekolah untuk informasi
+                  lebih lanjut.
+                </>
+              ) : (
+                <>
+                  Akun Anda ({profile.email}) saat ini berstatus nonaktif. Silakan hubungi Super
+                  Admin atau Kepala Sekolah SD Bopkri Gondolayu untuk mengaktifkan kembali akses Anda.
+                </>
+              )}
             </p>
           </div>
+
+          {isPendingApproval && (
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-1.5 text-xs text-slate-600">
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Nama</span>
+                <span className="font-medium text-slate-900 text-right">{profile.name}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">Jabatan</span>
+                <span className="font-medium text-slate-900 text-right">{profile.jabatan || '-'}</span>
+              </div>
+              {profile.nip && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-slate-500">NIP / NIY</span>
+                  <span className="font-mono text-slate-900 text-right">{profile.nip}</span>
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => void logout()}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 transition-colors"
           >
             <LogOut className="w-4 h-4" />
-            Keluar dari Akun
+            Keluar / Gunakan Akun Lain
           </button>
         </div>
       </div>
@@ -510,13 +576,11 @@ export function AuthScreen() {
             </button>
           </form>
 
-          {mode === 'register' && (
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Pendaftaran mandiri otomatis diberikan akses sebagai{' '}
-              <span className="font-medium text-slate-700">Guru / Karyawan</span>. Penetapan peran
-              Kepala Sekolah atau TU diatur oleh Super Admin.
-            </p>
-          )}
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Setiap pengguna yang mendaftar atau masuk dengan Google untuk pertama kali memerlukan{' '}
+            <span className="font-medium text-slate-700">persetujuan Super Admin</span> sebelum dapat
+            mengakses seluruh fitur portal.
+          </p>
         </div>
       </div>
     </div>
