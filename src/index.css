@@ -29,11 +29,14 @@
   #printable-document-area,
   #printable-document-area *,
   #printable-reflection-area,
-  #printable-reflection-area * {
+  #printable-reflection-area *,
+  #printable-manual-area,
+  #printable-manual-area * {
     visibility: visible;
   }
   #printable-document-area,
-  #printable-reflection-area {
+  #printable-reflection-area,
+  #printable-manual-area {
     position: absolute;
     left: 0;
     top: 0;

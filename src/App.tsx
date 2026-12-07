@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
+  BookOpen,
   CheckCircle2,
   ClipboardCheck,
   FileText,
@@ -18,6 +19,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { DocumentInspectModal } from './components/DocumentInspectModal';
 import { DocumentTable } from './components/DocumentTable';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ManualBookView } from './components/ManualBookView';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { ReflectionsView } from './components/ReflectionsView';
 import { UploadDocumentModal } from './components/UploadDocumentModal';
@@ -32,7 +34,14 @@ import {
   type UserRole,
 } from './types';
 
-type ActiveTab = 'overview' | 'my_docs' | 'reflections' | 'review_queue' | 'tu_print' | 'users';
+type ActiveTab =
+  | 'overview'
+  | 'my_docs'
+  | 'reflections'
+  | 'review_queue'
+  | 'tu_print'
+  | 'users'
+  | 'manual';
 
 const TAB_LABELS: Record<ActiveTab, string> = {
   overview: 'Ringkasan Sistem',
@@ -41,6 +50,7 @@ const TAB_LABELS: Record<ActiveTab, string> = {
   review_queue: 'Verifikasi Kepala Sekolah',
   tu_print: 'Dashboard Cetak TU',
   users: 'Manajemen Pengguna',
+  manual: 'Manual Book',
 };
 
 function getDefaultTabForRole(role: UserRole): ActiveTab {
@@ -300,6 +310,7 @@ function DashboardShell() {
   if (profile.role === 'super_admin') {
     navItems.push({ id: 'users', label: 'Manajemen Pengguna', icon: Users });
   }
+  navItems.push({ id: 'manual', label: 'Manual Book', icon: BookOpen });
 
   const handleOpenDocumentById = (documentId: string) => {
     const found = documents.find((d) => d.id === documentId);
@@ -467,6 +478,8 @@ function DashboardShell() {
               profile={profile}
               onFeedback={(msg) => setActionToast(msg)}
             />
+          ) : activeTab === 'manual' ? (
+            <ManualBookView profile={profile} />
           ) : (
             <>
               {/* Page Title */}
