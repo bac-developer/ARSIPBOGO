@@ -1,12 +1,5 @@
-import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
-import {
-  GoogleAuthProvider,
-  createUserWithEmailAndPassword,
-  getAuth,
-  sendEmailVerification,
-  signOut,
-  updateProfile,
-} from 'firebase/auth';
+import { initializeApp } from 'firebase/app';
+import { GoogleAuthProvider, getAuth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -81,36 +74,3 @@ async function testConnection() {
 }
 
 void testConnection();
-
-/**
- * Creates a Firebase Auth account using an isolated secondary FirebaseApp
- * so the currently signed-in Super Admin is not signed out.
- */
-export async function createAuthUserAsAdmin(
-  email: string,
-  password: string,
-  displayName: string,
-): Promise<{ uid: string; verificationSent: boolean }> {
-  const secondaryAppName = `admin-user-creator-${Date.now()}`;
-  let secondaryApp: FirebaseApp | null = null;
-  try {
-    secondaryApp = initializeApp(firebaseConfig, secondaryAppName);
-    const secondaryAuth = getAuth(secondaryApp);
-    const credential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
-    await updateProfile(credential.user, { displayName });
-    let verificationSent = false;
-    try {
-      await sendEmailVerification(credential.user);
-      verificationSent = true;
-    } catch {
-      verificationSent = false;
-    }
-    const uid = credential.user.uid;
-    await signOut(secondaryAuth);
-    return { uid, verificationSent };
-  } finally {
-    if (secondaryApp) {
-      await deleteApp(secondaryApp).catch(() => undefined);
-    }
-  }
-}

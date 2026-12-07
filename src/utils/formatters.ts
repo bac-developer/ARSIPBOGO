@@ -144,16 +144,8 @@ export function translateAuthError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
 
   switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'Email atau kata sandi tidak sesuai. Periksa kembali kredensial Anda.';
-    case 'auth/email-already-in-use':
-      return 'Email tersebut sudah terdaftar. Silakan masuk atau gunakan email lain.';
-    case 'auth/weak-password':
-      return 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.';
     case 'auth/invalid-email':
-      return 'Format alamat email tidak valid.';
+      return 'Format alamat email Google tidak valid.';
     case 'auth/popup-closed-by-user':
       return 'Jendela masuk Google ditutup sebelum selesai.';
     case 'auth/popup-blocked':
@@ -161,11 +153,8 @@ export function translateAuthError(error: unknown): string {
     case 'auth/too-many-requests':
       return 'Terlalu banyak percobaan. Silakan tunggu beberapa menit lalu coba lagi.';
     case 'auth/operation-not-allowed':
-      return 'Metode login Email/Kata Sandi belum diaktifkan di Firebase Console. Gunakan Masuk dengan Google atau aktifkan penyedia Email/Password di Firebase Authentication.';
+      return 'Masuk dengan Google belum diaktifkan di Firebase Console.';
     default:
-      if (message.includes('operation-not-allowed')) {
-        return 'Metode login Email/Kata Sandi belum diaktifkan di Firebase Console. Gunakan Masuk dengan Google atau aktifkan penyedia Email/Password di Firebase Authentication.';
-      }
-      return message || 'Terjadi kendala saat autentikasi. Silakan coba lagi.';
+      return message || 'Terjadi kendala saat masuk dengan Google. Silakan coba lagi.';
   }
 }

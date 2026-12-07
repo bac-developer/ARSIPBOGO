@@ -18,7 +18,6 @@ import { OperationType, db, handleFirestoreError } from '../firebase';
 import {
   approveUserAccess,
   createPendingGoogleInvite,
-  createUserAccountAsAdmin,
   deletePendingInvite,
   deleteUserProfileAsAdmin,
   rejectUserAccess,
@@ -56,12 +55,10 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
   const [pendingRoles, setPendingRoles] = useState<Record<string, UserRole>>({});
   const [approvalBusyUid, setApprovalBusyUid] = useState<string | null>(null);
 
-  // Add user modal state
+  // Add user modal state (Google pre-registration only)
   const [showAddModal, setShowAddModal] = useState(false);
-  const [addMethod, setAddMethod] = useState<'email_password' | 'google_invite'>('email_password');
   const [addName, setAddName] = useState('');
   const [addEmail, setAddEmail] = useState('');
-  const [addPassword, setAddPassword] = useState('');
   const [addRole, setAddRole] = useState<UserRole>('guru');
   const [addNip, setAddNip] = useState('');
   const [addJabatan, setAddJabatan] = useState('Guru Kelas');
@@ -154,7 +151,6 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
   const resetAddForm = () => {
     setAddName('');
     setAddEmail('');
-    setAddPassword('');
     setAddRole('guru');
     setAddNip('');
     setAddJabatan('Guru Kelas');
@@ -170,43 +166,23 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
       return;
     }
     if (!addEmail.trim().includes('@')) {
-      setAddError('Format email tidak valid.');
-      return;
-    }
-    if (addMethod === 'email_password' && addPassword.length < 6) {
-      setAddError('Kata sandi minimal 6 karakter.');
+      setAddError('Format email Google tidak valid.');
       return;
     }
 
     setAddBusy(true);
     try {
-      if (addMethod === 'email_password') {
-        const result = await createUserAccountAsAdmin({
-          name: addName,
-          email: addEmail,
-          password: addPassword,
-          role: addRole,
-          nip: addNip,
-          jabatan: addJabatan,
-        });
-        onFeedback(
-          result.verificationSent
-            ? `Akun ${addName.trim()} berhasil dibuat. Email verifikasi telah dikirim ke ${addEmail.trim()}.`
-            : `Akun ${addName.trim()} berhasil dibuat.`,
-        );
-      } else {
-        await createPendingGoogleInvite({
-          name: addName,
-          email: addEmail,
-          role: addRole,
-          nip: addNip,
-          jabatan: addJabatan,
-          adminUid: currentProfile.uid,
-        });
-        onFeedback(
-          `Pradaftar Google untuk ${addEmail.trim()} (${ROLE_LABELS[addRole]}) berhasil disimpan.`,
-        );
-      }
+      await createPendingGoogleInvite({
+        name: addName,
+        email: addEmail,
+        role: addRole,
+        nip: addNip,
+        jabatan: addJabatan,
+        adminUid: currentProfile.uid,
+      });
+      onFeedback(
+        `Pradaftar Google untuk ${addEmail.trim()} (${ROLE_LABELS[addRole]}) berhasil disimpan.`,
+      );
       resetAddForm();
       setShowAddModal(false);
     } catch (err) {
@@ -601,7 +577,7 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
         >
           <div className="bg-white border border-slate-200 rounded-xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <h3 className="text-lg font-bold text-slate-900">Tambah Akun Pengguna</h3>
+              <h3 className="text-lg font-bold text-slate-900">Pradaftar Akun Google</h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
@@ -612,35 +588,9 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
             </div>
 
             <form onSubmit={(e) => void handleAddSubmit(e)} className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
-                <button
-                  type="button"
-                  onClick={() => setAddMethod('email_password')}
-                  className={`py-2 px-3 text-xs font-medium rounded-md transition-colors ${
-                    addMethod === 'email_password'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Akun Email & Kata Sandi
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAddMethod('google_invite')}
-                  className={`py-2 px-3 text-xs font-medium rounded-md transition-colors ${
-                    addMethod === 'google_invite'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Pradaftar Akun Google
-                </button>
-              </div>
-
               <p className="text-xs text-slate-500 leading-relaxed">
-                {addMethod === 'email_password'
-                  ? 'Membuat akun login baru langsung di Firebase Authentication beserta profil perannya.'
-                  : 'Mendaftarkan email Google staf terlebih dahulu. Saat staf login dengan Google, peran otomatis aktif.'}
+                Daftarkan alamat email Google staf terlebih dahulu beserta perannya. Saat staf
+                masuk dengan akun Google untuk pertama kali, peran dan akses portal otomatis aktif.
               </p>
 
               {addError && (
@@ -664,7 +614,7 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-700">Alamat Email</label>
+                <label className="block text-xs font-medium text-slate-700">Alamat Email Google</label>
                 <input
                   type="email"
                   required
@@ -675,23 +625,6 @@ export function UserManagementView({ currentProfile, onFeedback }: UserManagemen
                   className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
                 />
               </div>
-
-              {addMethod === 'email_password' && (
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-slate-700">
-                    Kata Sandi Awal
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={addPassword}
-                    onChange={(e) => setAddPassword(e.target.value)}
-                    placeholder="Minimal 6 karakter"
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]"
-                  />
-                </div>
-              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">

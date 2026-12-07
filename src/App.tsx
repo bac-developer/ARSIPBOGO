@@ -66,8 +66,7 @@ function sortDocsByUpdatedDesc(docs: SchoolDocument[]): SchoolDocument[] {
 }
 
 function DashboardShell() {
-  const { firebaseUser, profile, loading, needsEmailVerification, isProfileMissing, logout } =
-    useAuth();
+  const { firebaseUser, profile, loading, isProfileMissing, logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('my_docs');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -101,7 +100,7 @@ function DashboardShell() {
 
   // Real-time document listener scoped by user role
   useEffect(() => {
-    if (!firebaseUser || !profile || !profile.isActive || needsEmailVerification) {
+    if (!firebaseUser || !profile || !profile.isActive) {
       setDocuments([]);
       setDocsLoading(false);
       return;
@@ -140,7 +139,7 @@ function DashboardShell() {
     );
 
     return () => unsub();
-  }, [firebaseUser, profile, needsEmailVerification]);
+  }, [firebaseUser, profile]);
 
   // Real-time notification listener for Super Admin & Kepala Sekolah
   useEffect(() => {
@@ -280,13 +279,7 @@ function DashboardShell() {
     );
   }
 
-  if (
-    !firebaseUser ||
-    needsEmailVerification ||
-    isProfileMissing ||
-    !profile ||
-    !profile.isActive
-  ) {
+  if (!firebaseUser || isProfileMissing || !profile || !profile.isActive) {
     return <AuthScreen />;
   }
 

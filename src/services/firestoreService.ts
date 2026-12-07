@@ -10,7 +10,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { OperationType, createAuthUserAsAdmin, db, handleFirestoreError } from '../firebase';
+import { OperationType, db, handleFirestoreError } from '../firebase';
 import type {
   AllowedFileType,
   ApprovalStatus,
@@ -272,39 +272,6 @@ export async function markAllNotificationsRead(notifIds: string[]): Promise<void
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, 'notifications');
-  }
-}
-
-export async function createUserAccountAsAdmin(params: {
-  name: string;
-  email: string;
-  password: string;
-  role: UserRole;
-  nip: string;
-  jabatan: string;
-}): Promise<{ uid: string; verificationSent: boolean }> {
-  const { uid, verificationSent } = await createAuthUserAsAdmin(
-    params.email.trim().toLowerCase(),
-    params.password,
-    params.name.trim(),
-  );
-
-  try {
-    await setDoc(doc(db, 'users', uid), {
-      uid,
-      name: params.name.trim().slice(0, 100),
-      email: params.email.trim().toLowerCase().slice(0, 150),
-      role: params.role,
-      nip: params.nip.trim().slice(0, 40),
-      jabatan: params.jabatan.trim().slice(0, 80),
-      isActive: true,
-      approvalStatus: 'approved',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return { uid, verificationSent };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `users/${uid}`);
   }
 }
 
