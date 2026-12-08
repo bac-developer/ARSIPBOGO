@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import logoBogota from './assets/images/logo-bogota.png';
 import { AuthScreen } from './components/AuthScreen';
 import { DocumentInspectModal } from './components/DocumentInspectModal';
 import { DocumentTable } from './components/DocumentTable';
@@ -327,11 +328,19 @@ function DashboardShell() {
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
       {/* Brand Block */}
-      <div className="px-5 py-5 border-b border-slate-200">
-        <p className="text-xs font-semibold text-[#1E3A5F]">Portal Dokumen Digital</p>
-        <h1 className="text-base font-bold text-slate-900 tracking-tight mt-0.5">
-          SD Bopkri Gondolayu
-        </h1>
+      <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-3">
+        <img
+          src={logoBogota}
+          alt="Logo SD Bopkri Gondolayu"
+          referrerPolicy="no-referrer"
+          className="w-10 h-10 object-contain shrink-0"
+        />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-[#1E3A5F] truncate">Portal Dokumen Digital</p>
+          <h1 className="text-sm font-bold text-slate-900 tracking-tight truncate">
+            SD Bopkri Gondolayu
+          </h1>
+        </div>
       </div>
 
       {/* Navigation */}

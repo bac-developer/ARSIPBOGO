@@ -1,28 +1,93 @@
 import { useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
+  ClipboardCheck,
   Clock,
+  FileUp,
   Loader2,
   LogOut,
+  Printer,
   ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
+import logoBogota from '../assets/images/logo-bogota.png';
 import { useAuth } from '../contexts/AuthContext';
 import { translateAuthError } from '../utils/formatters';
 
-const CAMPUS_IMAGE_URL = '/src/assets/images/school_campus_gondolayu_1795879303060.jpg';
+const ROLE_SUMMARIES = [
+  {
+    id: 'guru',
+    title: 'Guru / Karyawan',
+    subtitle: 'Unggah dokumen & tulis refleksi mingguan',
+    icon: FileUp,
+  },
+  {
+    id: 'kepala_sekolah',
+    title: 'Kepala Sekolah',
+    subtitle: 'Periksa dokumen & respon refleksi',
+    icon: ClipboardCheck,
+  },
+  {
+    id: 'tu',
+    title: 'TU / Administrasi',
+    subtitle: 'Cetak dokumen sah & PDF refleksi',
+    icon: Printer,
+  },
+  {
+    id: 'super_admin',
+    title: 'Super Admin',
+    subtitle: 'Persetujuan akun & kelola semua akses',
+    icon: ShieldCheck,
+  },
+];
+
+function SchoolEmblem({ size = 'lg' }: { size?: 'sm' | 'lg' }) {
+  const [logoError, setLogoError] = useState(false);
+
+  if (size === 'sm') {
+    return (
+      <div className="w-12 h-12 rounded-full bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0">
+        {logoError ? (
+          <span className="text-[10px] font-bold text-[#1E3A5F]">BOGOTA</span>
+        ) : (
+          <img
+            src={logoBogota}
+            alt="Logo SD Bopkri Gondolayu Yogyakarta"
+            referrerPolicy="no-referrer"
+            onError={() => setLogoError(true)}
+            className="w-full h-full object-contain"
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-white p-2.5 shadow-md ring-4 ring-white/15 flex items-center justify-center shrink-0">
+      {logoError ? (
+        <div className="w-full h-full rounded-full bg-slate-100 flex flex-col items-center justify-center text-[#0F2942]">
+          <ShieldCheck className="w-9 h-9 text-[#1E3A5F]" />
+          <span className="text-[11px] font-bold tracking-tight mt-1">BOGOTA</span>
+        </div>
+      ) : (
+        <img
+          src={logoBogota}
+          alt="Logo SD Bopkri Gondolayu Yogyakarta"
+          referrerPolicy="no-referrer"
+          onError={() => setLogoError(true)}
+          className="w-full h-full object-contain"
+        />
+      )}
+    </div>
+  );
+}
 
 export function AuthScreen() {
-  const {
-    firebaseUser,
-    profile,
-    isProfileMissing,
-    loginWithGoogle,
-    logout,
-  } = useAuth();
+  const { firebaseUser, profile, isProfileMissing, loginWithGoogle, logout } = useAuth();
 
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [imageFailed, setImageFailed] = useState(false);
 
   // Blocked / pending approval / rejected / deactivated account view
   if (firebaseUser && profile && !profile.isActive) {
@@ -37,20 +102,25 @@ export function AuthScreen() {
     const isPendingApproval = profile.approvalStatus === 'pending' || isLegacyPending;
 
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 space-y-5">
-          <div
-            className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-              isRejected
-                ? 'bg-red-50 text-red-600'
-                : 'bg-amber-50 text-amber-700'
-            }`}
-          >
-            {isPendingApproval ? (
-              <Clock className="w-6 h-6" />
-            ) : (
-              <ShieldAlert className="w-6 h-6" />
-            )}
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] opacity-40"
+        />
+        <div className="relative z-10 max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 space-y-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div
+              className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                isRejected ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'
+              }`}
+            >
+              {isPendingApproval ? (
+                <Clock className="w-6 h-6" />
+              ) : (
+                <ShieldAlert className="w-6 h-6" />
+              )}
+            </div>
+            <SchoolEmblem size="sm" />
           </div>
 
           <div className="space-y-2">
@@ -111,7 +181,7 @@ export function AuthScreen() {
           <button
             type="button"
             onClick={() => void logout()}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-xl hover:bg-slate-800 transition-colors"
           >
             <LogOut className="w-4 h-4" />
             Keluar / Gunakan Akun Google Lain
@@ -123,10 +193,17 @@ export function AuthScreen() {
 
   if (firebaseUser && isProfileMissing) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 space-y-5">
-          <div className="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6" />
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] opacity-40"
+        />
+        <div className="relative z-10 max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 space-y-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div className="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <SchoolEmblem size="sm" />
           </div>
           <div className="space-y-2">
             <h1 className="text-xl font-bold text-slate-900">Akses Akun Dicabut</h1>
@@ -138,7 +215,7 @@ export function AuthScreen() {
           <button
             type="button"
             onClick={() => void logout()}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-xl hover:bg-slate-800 transition-colors"
           >
             <LogOut className="w-4 h-4" />
             Kembali ke Halaman Masuk
@@ -161,98 +238,88 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 grid lg:grid-cols-12 items-stretch">
-      {/* Left Column: School Editorial Showcase */}
-      <div className="relative lg:col-span-5 hidden lg:flex flex-col justify-between overflow-hidden bg-slate-900">
-        {!imageFailed ? (
-          <img
-            src={CAMPUS_IMAGE_URL}
-            alt="Lingkungan SD Bopkri Gondolayu Yogyakarta"
-            referrerPolicy="no-referrer"
-            onError={() => setImageFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#1E3A5F] via-slate-900 to-slate-950" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-slate-950/25" />
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center p-4 sm:p-8 lg:p-12 relative overflow-hidden">
+      {/* Subtle Background Dot Grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] opacity-40"
+      />
 
-        <div className="relative z-10 p-10 flex flex-col justify-between h-full text-white">
-          <div className="space-y-1">
-            <p className="text-xs font-medium tracking-wider text-amber-300">
-              Yayasan Bopkri Yogyakarta
-            </p>
-            <h2 className="text-xl font-bold tracking-tight text-white">
-              SD Bopkri Gondolayu
+      {/* Centered Elegant Split Portal Card */}
+      <main className="relative z-10 w-full max-w-5xl bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        {/* Left Identity Column */}
+        <section className="lg:col-span-5 bg-gradient-to-br from-[#0F2942] via-[#133857] to-[#0B4F3C] text-white p-8 sm:p-10 lg:p-12 flex flex-col items-center justify-center text-center">
+          <SchoolEmblem size="lg" />
+
+          <h1 className="mt-7 text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
+            Portal Dokumen Digital
+          </h1>
+          <p className="mt-2 text-sm font-semibold tracking-wide text-emerald-100">
+            SD BOPKRI GONDOLAYU YOGYAKARTA
+          </p>
+          <p className="mt-3 text-xs text-slate-200/85 max-w-xs leading-relaxed">
+            Sistem Pengumpulan Dokumen, Verifikasi Kepala Sekolah, dan Refleksi Mingguan Guru &
+            Karyawan
+          </p>
+        </section>
+
+        {/* Right Sign-In Column */}
+        <section className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 [text-wrap:balance]">
+              Masuk ke Portal Sekolah
             </h2>
-          </div>
-
-          <div className="space-y-6 max-w-md">
-            <div className="space-y-3">
-              <h1 className="text-3xl font-bold leading-tight text-white [text-wrap:balance]">
-                Portal Pengumpulan & Verifikasi Dokumen Digital
-              </h1>
-              <p className="text-sm text-slate-200 leading-relaxed">
-                Platform terpadu bagi guru, Kepala Sekolah, dan Tata Usaha untuk mengelola
-                perangkat ajar, refleksi mingguan, dan dokumen resmi sekolah secara real-time.
-              </p>
-            </div>
-
-            <div className="pt-5 border-t border-white/20 space-y-3 text-sm text-slate-200">
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-amber-300 tabular-nums">01</span>
-                <span>Guru mengunggah berkas Word, PDF, Excel, atau gambar secara aman.</span>
-              </div>
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-amber-300 tabular-nums">02</span>
-                <span>Kepala Sekolah memeriksa dengan status Disetujui, Revisi, atau Ditolak.</span>
-              </div>
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-amber-300 tabular-nums">03</span>
-                <span>TU mencetak dokumen terverifikasi langsung dari antrean cetak resmi.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Column: Google-Only Authentication Panel */}
-      <div className="lg:col-span-7 flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16 bg-white">
-        <div className="w-full max-w-md mx-auto space-y-7">
-          {/* Mobile Brand Header */}
-          <div className="lg:hidden space-y-1 pb-4 border-b border-slate-200">
-            <p className="text-xs font-medium text-[#1E3A5F]">Portal Arsip Digital</p>
-            <h1 className="text-2xl font-bold text-slate-900">SD Bopkri Gondolayu</h1>
-          </div>
-
-          <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Masuk ke Sistem Dokumen
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Akses portal khusus menggunakan akun Google Anda. Masuk dengan akun Google sekolah
-              atau akun Google aktif yang telah terdaftar.
+            <p className="mt-1.5 text-sm text-slate-500">
+              Gunakan akun Google Anda untuk mengakses arsip dokumen dan refleksi mingguan.
             </p>
+          </div>
+
+          <div className="mt-7">
+            <p className="text-xs font-semibold text-slate-700 mb-3">
+              Akses Peran di Portal
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {ROLE_SUMMARIES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.id}
+                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-start gap-3"
+                  >
+                    <span className="mt-0.5 w-8 h-8 rounded-lg bg-white border border-slate-200 text-[#1E3A5F] flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-slate-900 truncate">{item.title}</p>
+                      <p className="text-xs text-slate-500 mt-0.5 leading-snug">{item.subtitle}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           {error && (
-            <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+            <div
+              role="alert"
+              className="mt-5 flex items-start gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700"
+            >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="space-y-4">
+          <div className="mt-7 space-y-3">
             <button
               type="button"
-              disabled={googleLoading}
               onClick={() => void handleGoogleLogin()}
-              className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-[#1E3A5F] text-white rounded-lg text-sm font-semibold hover:bg-[#162C49] transition-colors disabled:opacity-60"
+              disabled={googleLoading}
+              className="w-full h-12 px-6 inline-flex items-center justify-center gap-3 text-sm font-semibold text-white bg-[#1E3A5F] hover:bg-[#162C49] active:scale-[0.99] disabled:opacity-60 rounded-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A5F] focus-visible:ring-offset-2 whitespace-nowrap"
             >
               {googleLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-white" />
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
               ) : (
-                <span className="w-6 h-6 rounded bg-white flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-md bg-white flex items-center justify-center shrink-0">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       fill="#4285F4"
@@ -273,22 +340,19 @@ export function AuthScreen() {
                   </svg>
                 </span>
               )}
-              <span>{googleLoading ? 'Menghubungkan ke Google...' : 'Masuk dengan Akun Google'}</span>
+              <span>
+                {googleLoading ? 'Menghubungkan akun Google...' : 'Masuk dengan Akun Google'}
+              </span>
+              {!googleLoading && <ArrowRight className="w-4 h-4 shrink-0" />}
             </button>
 
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
-              <p className="text-xs font-semibold text-slate-800">
-                Ketentuan Persetujuan Akses
-              </p>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Setiap pengguna yang masuk dengan akun Google untuk pertama kali memerlukan{' '}
-                <span className="font-medium text-slate-800">persetujuan Super Admin</span> sebelum
-                dapat mengakses seluruh fitur portal.
-              </p>
-            </div>
+            <p className="text-xs text-slate-500 text-center leading-relaxed">
+              Pengguna yang masuk pertama kali memerlukan persetujuan Super Admin sebelum mengakses
+              seluruh fitur.
+            </p>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }
