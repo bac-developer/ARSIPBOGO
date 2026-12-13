@@ -113,6 +113,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 150
         && data.category in [
           'TOR (Term of Reference)', 'LPJ', 'Soal', 'RKT/ RKS',
+          'Nilai PH', 'Nilai EPB',
           'Modul Ajar / RPP', 'Silabus / ATP', 'Soal & Evaluasi',
           'Laporan Kegiatan', 'Administrasi Kelas', 'Surat & SK', 'Lainnya'
         ]

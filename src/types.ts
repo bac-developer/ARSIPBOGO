@@ -11,6 +11,8 @@ export type DocumentCategory =
   | 'LPJ'
   | 'Soal'
   | 'RKT/ RKS'
+  | 'Nilai PH'
+  | 'Nilai EPB'
   | 'Modul Ajar / RPP'
   | 'Silabus / ATP'
   | 'Soal & Evaluasi'
@@ -24,6 +26,8 @@ export const DOCUMENT_CATEGORIES: DocumentCategory[] = [
   'LPJ',
   'Soal',
   'RKT/ RKS',
+  'Nilai PH',
+  'Nilai EPB',
   'Modul Ajar / RPP',
   'Silabus / ATP',
   'Soal & Evaluasi',

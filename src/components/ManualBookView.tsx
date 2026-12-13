@@ -221,7 +221,7 @@ export function ManualBookView({ profile }: ManualBookViewProps) {
                     num: '03',
                     title: 'Lengkapi Jenis Dokumen & Tahun Ajaran',
                     detail:
-                      'Pilih jenis dokumen yang sesuai: TOR (Term of Reference), LPJ, Soal, RKT/ RKS, Modul Ajar / RPP, Silabus / ATP, Soal & Evaluasi, Laporan Kegiatan, Administrasi Kelas, Surat & SK, atau Lainnya. Anda dapat menyesuaikan judul dan kategori masing-masing berkas di antrean unggahan, lalu klik "Unggah & Kirim".',
+                      'Pilih jenis dokumen yang sesuai: TOR (Term of Reference), LPJ, Soal, RKT/ RKS, Nilai PH, Nilai EPB, Modul Ajar / RPP, Silabus / ATP, Soal & Evaluasi, Laporan Kegiatan, Administrasi Kelas, Surat & SK, atau Lainnya. Anda dapat menyesuaikan judul dan kategori masing-masing berkas di antrean unggahan, lalu klik "Unggah & Kirim".',
                   },
                 ]}
               />
